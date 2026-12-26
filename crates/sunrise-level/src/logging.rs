@@ -775,6 +775,12 @@ impl Logger<'_> {
             })
             .collect();
         {
+            let mut view = view_cell().lock().unwrap_or_else(|e| e.into_inner());
+            for line in &lines {
+                view.push(level, line);
+            }
+        }
+        {
             let mut recent = self.recent.lock().unwrap_or_else(|e| e.into_inner());
             for line in &lines {
                 if recent.len() == RECENT {
@@ -895,6 +901,55 @@ pub fn write_mirrored_as(thread: &str, level: log::Level, message: &str) {
     }
 }
 
+/// Lines the in-game log view keeps: the newest, with their level.
+pub const VIEW_LINES: usize = 200;
+
+/// The newest log lines with their level, for the in-game log view. Full: the oldest goes first.
+#[derive(Debug, Default)]
+pub struct ViewBuffer {
+    lines: VecDeque<(log::Level, String)>,
+}
+
+impl ViewBuffer {
+    pub fn push(&mut self, level: log::Level, line: &str) {
+        if self.lines.len() == VIEW_LINES {
+            self.lines.pop_front();
+        }
+        self.lines.push_back((level, line.to_owned()));
+    }
+
+    pub fn clear(&mut self) {
+        self.lines.clear();
+    }
+
+    /// The kept lines, oldest first.
+    pub fn lines(&self) -> Vec<(log::Level, String)> {
+        self.lines.iter().cloned().collect()
+    }
+}
+
+static VIEW: std::sync::OnceLock<Mutex<ViewBuffer>> = std::sync::OnceLock::new();
+
+fn view_cell() -> &'static Mutex<ViewBuffer> {
+    VIEW.get_or_init(Default::default)
+}
+
+/// The in-game log view's lines, oldest first, with their level.
+pub fn view_lines() -> Vec<(log::Level, String)> {
+    view_cell()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .lines()
+}
+
+/// Empties the in-game log view (its Clear button). The log file is not touched.
+pub fn clear_view() {
+    view_cell()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clear();
+}
+
 /// The last lines written, oldest first (for crash reports).
 pub fn recent_lines() -> Vec<String> {
     LOGGER.get().map_or_else(Vec::new, |l| {
@@ -942,6 +997,30 @@ pub fn newest_crash_report(home: &Path) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn view_keeps_only_the_newest_lines_oldest_first() {
+        let mut view = ViewBuffer::default();
+        for i in 0..VIEW_LINES + 5 {
+            view.push(log::Level::Info, &format!("line {i}"));
+        }
+        let lines = view.lines();
+        assert_eq!(lines.len(), VIEW_LINES);
+        assert_eq!(lines[0].1, "line 5");
+        assert_eq!(lines[VIEW_LINES - 1].1, format!("line {}", VIEW_LINES + 4));
+    }
+
+    #[test]
+    fn view_keeps_each_lines_level_and_clear_empties_it() {
+        let mut view = ViewBuffer::default();
+        view.push(log::Level::Warn, "mod boris content not loaded");
+        view.push(log::Level::Error, "boom");
+        let lines = view.lines();
+        assert_eq!(lines[0].0, log::Level::Warn);
+        assert_eq!(lines[1].0, log::Level::Error);
+        view.clear();
+        assert!(view.lines().is_empty());
+    }
 
     #[test]
     fn the_tap_keeps_lines_while_on_and_skips_untapped_ones() {
