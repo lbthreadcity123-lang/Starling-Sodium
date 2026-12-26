@@ -314,6 +314,8 @@ fn last_from(text: &str, enabled_now: &BTreeSet<String>) -> Option<BTreeSet<Stri
         return None;
     }
     let mods = ids(&value["mods"]);
+    // A saved set missing a mod that is turned on now never loaded it (the failed start was
+    // saved), so it does not start the next one.
     enabled_now.is_subset(&mods).then_some(mods)
 }
 /// The content mods this start loads (`ModsState::select` takes them for Options > Mods' own):
@@ -633,6 +635,15 @@ mod tests {
         // Options > Mods changed since: its mods, for the worlds made next.
         assert_eq!(last_from(&kept, &create), None);
         assert_eq!(last_from("not json", &none), None);
+    }
+
+    #[test]
+    fn a_last_set_missing_a_turned_on_mod_is_not_started_with() {
+        let boris = set(&["boris"]);
+        let failed = serde_json::json!({ "mods": [], "enabled": ["boris"] }).to_string();
+        assert_eq!(last_from(&failed, &boris), None);
+        let loaded = serde_json::json!({ "mods": ["boris"], "enabled": ["boris"] }).to_string();
+        assert_eq!(last_from(&loaded, &boris), Some(boris.clone()));
     }
 
     #[test]
