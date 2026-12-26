@@ -90,9 +90,12 @@ jobs:
           find crates/sunrise-gameplay-common/src crates/sunrise-gameplay/src crates/sunrise-client-gameplay/src crates/sunrise-client/src/cut_layout -name '*.rs' -print0 | xargs -0 rustup run stable rustfmt --edition 2024 --config skip_children=true --check
           rustup run stable rustfmt --edition 2024 --check crates/sunrise-mod-api-gen/dispatch-tests/src/fixtures/*.rs crates/sunrise-mod-api-gen/dispatch-tests/src/fixtures/*/*.rs
           # (Sunrise also formats crates/sunrise-mod-wasm/wire-loopback here; Starling has no wire-loopback.)
-          cargo +stable clippy --workspace --all-targets -- -D warnings
+          # Run both Clippy checks so one failure doesn't hide findings from the other.
+          clippy_status=0
+          cargo +stable clippy --workspace --all-targets -- -D warnings || clippy_status=$?
           # The server build (released as sunrise-engine): the game without sound or controllers.
-          cargo +stable clippy -p sunrise-client -p sunrise-game -p sunrise-mod-host --all-targets --no-default-features -- -D warnings
+          cargo +stable clippy -p sunrise-client -p sunrise-game -p sunrise-mod-host --all-targets --no-default-features -- -D warnings || clippy_status=$?
+          exit "$clippy_status"
   verify:
     runs-on: ${{ vars.SELF_HOSTED_CI == 'all' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted", "linux", "playsunrise-ci"]') || 'ubuntu-latest' }}
     # Since sync 7 a full run took 43-47 minutes on GitHub's runners, so 45 cancelled half of them.
