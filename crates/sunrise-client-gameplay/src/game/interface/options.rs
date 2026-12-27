@@ -609,6 +609,16 @@ impl crate::game::ClientGame<'_> {
                     sunrise_client::options_ui::set_onscreen_log_enabled(next);
                 }
                 Event::DiagnosticsClearLog => sunrise_level::logging::clear_view(),
+                Event::DiagnosticsCopyLog => {
+                    use sunrise_client::clipboard::Clipboard;
+                    // Every kept line as written, not the page's wrapped and grouped rows.
+                    let text = sunrise_level::logging::view_lines()
+                        .into_iter()
+                        .map(|(_, line)| line)
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    self.client.clipboard.0.set(&text);
+                }
                 Event::PerfLab(i) => self.perf_lab_next(i),
                 Event::Calibrate(i) => self.perf_calibrate_button(i),
                 Event::ButtonClick => self.play_audio_button_click(),

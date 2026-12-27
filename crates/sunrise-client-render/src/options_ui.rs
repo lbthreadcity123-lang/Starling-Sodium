@@ -1810,6 +1810,7 @@ pub(crate) enum Act {
     DiagnosticsGpu,
     DiagnosticsOnScreenLog,
     DiagnosticsClearLog,
+    DiagnosticsCopyLog,
     PerfLab(u8),
     Calibrate(u8),
     None,
@@ -1994,6 +1995,7 @@ pub enum Event {
     DiagnosticsGpu,
     DiagnosticsOnScreenLog,
     DiagnosticsClearLog,
+    DiagnosticsCopyLog,
     /// Dropped resource packs accepted on the confirmation screen.
     ImportPacks(Vec<std::path::PathBuf>),
     /// One of the performance test's switches (`perf_lab`), by index: the next choice.
@@ -3351,11 +3353,17 @@ impl OptionsUi {
                     button(
                         0.0,
                         0.0,
-                        310.0,
+                        150.0,
                         Text::literal("Clear Log View"),
                         Act::DiagnosticsClearLog,
                     ),
-                    None,
+                    Some(button(
+                        0.0,
+                        0.0,
+                        150.0,
+                        Text::literal("Copy Log"),
+                        Act::DiagnosticsCopyLog,
+                    )),
                 )];
                 let lines = crate::logging::view_lines();
                 if lines.is_empty() {
@@ -4898,6 +4906,7 @@ impl OptionsUi {
                         Act::DiagnosticsGpu => events.push(Event::DiagnosticsGpu),
                         Act::DiagnosticsOnScreenLog => events.push(Event::DiagnosticsOnScreenLog),
                         Act::DiagnosticsClearLog => events.push(Event::DiagnosticsClearLog),
+                        Act::DiagnosticsCopyLog => events.push(Event::DiagnosticsCopyLog),
                         Act::PerfLab(i) => events.push(Event::PerfLab(*i)),
                         Act::Calibrate(i) => events.push(Event::Calibrate(*i)),
                         Act::PickGpuDriver(id) => pick_gpu_driver(id),
@@ -6278,6 +6287,7 @@ impl OptionsUi {
                         Act::DiagnosticsGpu => events.push(Event::DiagnosticsGpu),
                         Act::DiagnosticsOnScreenLog => events.push(Event::DiagnosticsOnScreenLog),
                         Act::DiagnosticsClearLog => events.push(Event::DiagnosticsClearLog),
+                        Act::DiagnosticsCopyLog => events.push(Event::DiagnosticsCopyLog),
                         Act::PerfLab(i) => events.push(Event::PerfLab(i)),
                         Act::Calibrate(i) => events.push(Event::Calibrate(i)),
                         Act::PickGpuDriver(id) => pick_gpu_driver(&id),
