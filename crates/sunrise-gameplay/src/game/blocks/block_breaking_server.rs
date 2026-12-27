@@ -88,9 +88,64 @@ impl crate::game::ServerGame<'_> {
     pub fn player_break_block(
         &mut self,
         pos: [i32; 3],
-        collect: Option<&mut Vec<ItemStack>>,
+        mut collect: Option<&mut Vec<ItemStack>>,
     ) -> Result<bool> {
-        self.with_player_actor(|game| game.break_block_as_player(pos, collect))
+        // Vein miner: break the whole vein of an ore or log.
+        let [x, y, z] = pos;
+        let state = self.common.world.block(x, y, z);
+        let name = self.common.res.facts().get(state).name.to_string();
+        let short = name.strip_prefix("minecraft:").unwrap_or(name.as_str());
+        let cap: usize = if short.ends_with("_ore") || short == "ancient_debris" {
+            32
+        } else if ["_log", "_wood", "_hyphae", "crimson_stem", "warped_stem"]
+            .iter()
+            .any(|end| short.ends_with(end))
+        {
+            64
+        } else {
+            0
+        };
+        let vein = cap > 0 && self.common.is_dedicated_server() && self.server_acting_sneak();
+        let had_tool = self.common.inventory[self.common.selected].is_some();
+        let broke = self.with_player_actor(|game| {
+            game.break_block_as_player(pos, collect.as_deref_mut())
+        })?;
+        if !broke || !vein {
+            return Ok(broke);
+        }
+        let mut seen = std::collections::HashSet::from([pos]);
+        let mut queue = std::collections::VecDeque::from([pos]);
+        let mut count = 1;
+        'vein: while let Some([x, y, z]) = queue.pop_front() {
+            for dx in -1..=1 {
+                for dy in -1..=1 {
+                    for dz in -1..=1 {
+                        let next = [x + dx, y + dy, z + dz];
+                        let tool_gone = had_tool
+                            && self.common.inventory[self.common.selected].is_none();
+                        if count >= cap || tool_gone {
+                            break 'vein;
+                        }
+                        if !seen.insert(next)
+                            || !self.common.world.is_loaded_at(next[0], next[1], next[2])
+                        {
+                            continue;
+                        }
+                        let other = self.common.world.block(next[0], next[1], next[2]);
+                        if self.common.res.facts().get(other).name.to_string() != name {
+                            continue;
+                        }
+                        if self.with_player_actor(|game| {
+                            game.break_block_as_player(next, collect.as_deref_mut())
+                        })? {
+                            count += 1;
+                            queue.push_back(next);
+                        }
+                    }
+                }
+            }
+        }
+        Ok(broke)
     }
 }
 
