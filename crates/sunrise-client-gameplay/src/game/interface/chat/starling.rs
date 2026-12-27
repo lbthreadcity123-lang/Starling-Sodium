@@ -31,6 +31,35 @@ impl crate::game::ClientGame<'_> {
         }
     }
 
+    /// Starling: draws the newest lines of the in-memory log buffer over the HUD.
+    pub(in crate::game) fn draw_onscreen_log(&self, batch: &mut HudBatch) {
+        if !sunrise_client::options_ui::onscreen_log_enabled() {
+            return;
+        }
+        let lines = sunrise_level::logging::view_lines();
+        if lines.is_empty() {
+            return;
+        }
+        let atlas = &self.client.gui.atlas;
+        let start = lines.len().saturating_sub(12);
+        let mut y = 4.0;
+        for (level, line) in &lines[start..] {
+            let short = if line.chars().count() > 96 {
+                let cut: String = line.chars().take(93).collect();
+                format!("{cut}...")
+            } else {
+                line.clone()
+            };
+            let color = match level {
+                log::Level::Error => 0xFF_55_55_FF,
+                log::Level::Warn => 0xFF_FF_55_FF,
+                _ => u32::MAX,
+            };
+            batch.text(atlas, &short, 4.0, y, color, true);
+            y += 10.0;
+        }
+    }
+
     /// The pointer where the chat lays its parts out: over the on-screen keyboard the chat is
     /// drawn higher (`lift_over_keyboard`), so the point under a finger is that much lower in it.
     pub(super) fn chat_pointer(&self) -> (f32, f32) {

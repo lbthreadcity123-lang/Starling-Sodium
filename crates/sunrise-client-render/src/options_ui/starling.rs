@@ -4,6 +4,16 @@
 
 use super::*;
 
+static ONSCREEN_LOG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn onscreen_log_enabled() -> bool {
+    ONSCREEN_LOG.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_onscreen_log_enabled(enabled: bool) {
+    ONSCREEN_LOG.store(enabled, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// `text` cut to `chars` characters, `...` marking the cut.
 pub(super) fn clipped(text: &str, chars: usize) -> String {
     if text.chars().count() <= chars {

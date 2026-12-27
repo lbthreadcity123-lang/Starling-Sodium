@@ -1806,6 +1806,8 @@ pub(crate) enum Act {
     DiagnosticsOpen,
     DiagnosticsRecord,
     DiagnosticsGpu,
+    DiagnosticsOnScreenLog,
+    DiagnosticsClearLog,
     PerfLab(u8),
     Calibrate(u8),
     None,
@@ -1988,6 +1990,8 @@ pub enum Event {
     DiagnosticsOpen,
     DiagnosticsRecord,
     DiagnosticsGpu,
+    DiagnosticsOnScreenLog,
+    DiagnosticsClearLog,
     /// Dropped resource packs accepted on the confirmation screen.
     ImportPacks(Vec<std::path::PathBuf>),
     /// One of the performance test's switches (`perf_lab`), by index: the next choice.
@@ -3267,6 +3271,26 @@ impl OptionsUi {
                             Act::DiagnosticsExport,
                         ),
                         None,
+                    ),
+                    Row::Buttons(
+                        button(
+                            0.0,
+                            0.0,
+                            150.0,
+                            Text::literal(if onscreen_log_enabled() {
+                                "On-Screen Log: ON"
+                            } else {
+                                "On-Screen Log: OFF"
+                            }),
+                            Act::DiagnosticsOnScreenLog,
+                        ),
+                        Some(button(
+                            0.0,
+                            0.0,
+                            150.0,
+                            Text::literal("Clear Log View"),
+                            Act::DiagnosticsClearLog,
+                        )),
                     ),
                     Row::Buttons(
                         button(
@@ -4825,6 +4849,10 @@ impl OptionsUi {
                         Act::DiagnosticsOpen => events.push(Event::DiagnosticsOpen),
                         Act::DiagnosticsRecord => events.push(Event::DiagnosticsRecord),
                         Act::DiagnosticsGpu => events.push(Event::DiagnosticsGpu),
+                        Act::DiagnosticsOnScreenLog => events.push(Event::DiagnosticsOnScreenLog),
+                        Act::DiagnosticsClearLog => events.push(Event::DiagnosticsClearLog),
+                        Act::DiagnosticsOnScreenLog => events.push(Event::DiagnosticsOnScreenLog),
+                        Act::DiagnosticsClearLog => events.push(Event::DiagnosticsClearLog),
                         Act::PerfLab(i) => events.push(Event::PerfLab(*i)),
                         Act::Calibrate(i) => events.push(Event::Calibrate(*i)),
                         Act::PickGpuDriver(id) => pick_gpu_driver(id),

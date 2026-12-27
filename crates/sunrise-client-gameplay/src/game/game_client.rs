@@ -2897,6 +2897,7 @@ impl crate::game::ClientGame<'_> {
                 // The chat screen has its own paint site for focused chat.
                 if show_hud && g.client.screen != Screen::Chat && !g.overlay_holds_view() {
                     g.draw_chat(batch);
+                    g.draw_onscreen_log(batch);
                 }
             });
             self.gui_layer(VanillaGuiLayer::TabList, &mut batch, &mut |g, batch| {

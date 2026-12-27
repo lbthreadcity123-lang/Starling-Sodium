@@ -705,6 +705,11 @@ impl Loading {
                     &sunrise_client::logging::private_home(),
                 ),
                 // No world debug list exists before Game construction, nor a renderer to test.
+                Event::DiagnosticsOnScreenLog => {
+                    let next = !sunrise_client::options_ui::onscreen_log_enabled();
+                    sunrise_client::options_ui::set_onscreen_log_enabled(next);
+                }
+                Event::DiagnosticsClearLog => sunrise_level::logging::clear_view(),
                 Event::DebugEntriesChanged | Event::PerfLab(_) | Event::Calibrate(_) => {}
                 Event::Changed => {
                     self.save_menu_settings();
