@@ -473,13 +473,6 @@ impl crate::game::ClientGame<'_> {
     /// A translated mouse mapping (`Left` = attack, `Right` = use, `Middle` = middle pair) while playing.
     #[sunrise_mod_api_macros::replaceable]
     pub fn play_mouse(&mut self, button: MouseButton, pressed: bool) -> Result<()> {
-        if button == MouseButton::Middle {
-            sunrise_gameplay_common::vein_miner::button(pressed);
-            // No pick block in survival, so it can't swap the tool away.
-            if !self.common.creative && !self.common.spectator() {
-                return Ok(());
-            }
-        }
         if self.mobile_holds_mouse(button, pressed) {
             return Ok(());
         }
