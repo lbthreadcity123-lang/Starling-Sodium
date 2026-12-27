@@ -43,6 +43,7 @@ pub mod test_blocks;
 pub mod test_entities;
 pub mod test_environments;
 pub mod test_instances;
+pub mod vein_miner;
 pub mod world_clock;
 pub mod worn_boots;
 
