@@ -341,6 +341,8 @@ def owners(source):
     """Each top-level module's crate, the first root that declares it."""
     found = {}
     for crate, root in ROOTS.items():
+        if not (source / root).is_file():
+            continue
         for module in MODULE.findall((source / root).read_text(encoding="utf-8")):
             found.setdefault(module, crate)
     return found
