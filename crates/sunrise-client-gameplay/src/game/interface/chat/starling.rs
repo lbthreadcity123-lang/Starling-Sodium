@@ -36,9 +36,18 @@ impl crate::game::ClientGame<'_> {
         if !sunrise_client::options_ui::onscreen_log_enabled() {
             return;
         }
-        let lines: Vec<_> = sunrise_level::logging::view_lines()
-            .into_iter()
-            .filter(|(_, line)| !line.contains("symphonia_format_ogg"))
+        let all_lines = sunrise_level::logging::view_lines();
+        let mut counts = std::collections::HashMap::<&str, usize>::new();
+        for (_, line) in &all_lines {
+            let key = line.split_once("]: ").map_or(line.as_str(), |(_, msg)| msg);
+            *counts.entry(key).or_default() += 1;
+        }
+        let lines: Vec<_> = all_lines
+            .iter()
+            .filter(|(_, line)| {
+                let key = line.split_once("]: ").map_or(line.as_str(), |(_, msg)| msg);
+                !line.contains("symphonia_format_ogg") && counts.get(key).copied().unwrap_or(0) <= 10
+            })
             .collect();
         if lines.is_empty() {
             return;

@@ -3361,9 +3361,25 @@ impl OptionsUi {
                 if lines.is_empty() {
                     rows.push(Row::Note("No log lines yet.".into()));
                 } else {
+                    let mut counts = std::collections::HashMap::<String, usize>::new();
+                    for (_, line) in &lines {
+                        let key = line.split_once("]: ").map_or(line.as_str(), |(_, msg)| msg);
+                        *counts.entry(key.to_owned()).or_default() += 1;
+                    }
+                    let mut seen_spam = std::collections::HashSet::<String>::new();
                     for (level, line) in lines.into_iter().rev() {
+                        let key = line.split_once("]: ").map_or(line.as_str(), |(_, msg)| msg);
+                        let count = counts.get(key).copied().unwrap_or(0);
+                        let display = if count > 10 {
+                            if !seen_spam.insert(key.to_owned()) {
+                                continue;
+                            }
+                            format!("[spam x{count}] {line}")
+                        } else {
+                            line
+                        };
                         let is_loud = matches!(level, log::Level::Warn | log::Level::Error);
-                        for wrapped in wrap_words(&line, NOTE_CHARS) {
+                        for wrapped in wrap_words(&display, NOTE_CHARS) {
                             rows.push(if is_loud {
                                 Row::Warning(wrapped)
                             } else {
