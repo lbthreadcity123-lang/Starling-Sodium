@@ -134,7 +134,7 @@ for f in root.rglob("*.rs"):
         continue
     orig_txt = txt
     def repl(m):
-        nonlocal counter
+        global counter
         val = m.group(2)
         if not is_bad(val):
             return m.group(0)
