@@ -477,7 +477,7 @@ impl crate::game::ClientGame<'_> {
             sunrise_gameplay_common::vein_miner::button(pressed);
             // No pick block in survival, so it can't swap the tool away.
             if !self.common.creative && !self.common.spectator() {
-                return Ok(());
+                return self.play_mouse(MouseButton::Left, pressed);
             }
         }
         if self.mobile_holds_mouse(button, pressed) {
