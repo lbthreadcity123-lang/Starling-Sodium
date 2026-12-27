@@ -105,7 +105,7 @@ impl crate::game::ServerGame<'_> {
         } else {
             0
         };
-        let vein = cap > 0 && sunrise_gameplay_common::vein_miner::active();
+        let vein = cap > 0 && self.server_acting_sneak();
         let had_tool = self.common.inventory[self.common.selected].is_some();
         let broke = self.with_player_actor(|game| {
             game.break_block_as_player(pos, collect.as_deref_mut())
