@@ -34,7 +34,7 @@ case "$abi" in
   arm64-v8a|armeabi-v7a|x86|x86_64) ;;
   *) fail "unsupported Android ABI: $abi" ;;
 esac
-variant=${VARIANT:-}
+variant=${VARIANT:-}; variant=${variant//[[:space:]]/}
 case "$variant" in
   ''|--preview|--dev) ;;
   *) fail "unsupported APK variant: $variant" ;;
