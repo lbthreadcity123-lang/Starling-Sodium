@@ -103,10 +103,10 @@ impl From<BiomeKey> for Identifier {
     }
 }
 
-impl TryFrom<&str> for BiomeKey {
-    type Error = BiomeKeyError;
+impl std::str::FromStr for BiomeKey {
+    type Err = BiomeKeyError;
 
-    fn try_from(id: &str) -> Result<Self, Self::Error> {
+    fn from_str(id: &str) -> Result<Self, Self::Err> {
         Self::parse(id)
     }
 }
