@@ -1672,6 +1672,7 @@ pub fn binding_text(key: &str, modifiers: u32) -> Text {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Page {
     Diagnostics,
+    LogHistory,
     Main,
     Video,
     Sound,
@@ -1778,6 +1779,7 @@ impl Page {
             | Self::Music => "options",
             // Starling's own pages.
             Self::Diagnostics
+            | Self::LogHistory
             | Self::Touch
             | Self::NativeGame
             | Self::CustomButtons
@@ -3084,6 +3086,7 @@ impl OptionsUi {
     fn title(page: Page) -> &'static str {
         match page {
             Page::Diagnostics => "starling.diagnostics.title",
+            Page::LogHistory => "Log History",
             Page::Main => "options.title",
             Page::Video => "options.videoTitle",
             Page::Sound => "options.sounds.title",
@@ -3288,8 +3291,8 @@ impl OptionsUi {
                             0.0,
                             0.0,
                             150.0,
-                            Text::literal("Clear Log View"),
-                            Act::DiagnosticsClearLog,
+                            Text::literal("View Log History"),
+                            Act::Push(Page::LogHistory),
                         )),
                     ),
                     Row::Buttons(
@@ -3340,6 +3343,34 @@ impl OptionsUi {
                         ));
                     }
                     rows.extend(self.perf_lab_notes.iter().cloned().map(Row::Paragraph));
+                }
+                rows
+            }
+            Page::LogHistory => {
+                let mut rows = vec![Row::Buttons(
+                    button(
+                        0.0,
+                        0.0,
+                        310.0,
+                        Text::literal("Clear Log View"),
+                        Act::DiagnosticsClearLog,
+                    ),
+                    None,
+                )];
+                let lines = crate::logging::view_lines();
+                if lines.is_empty() {
+                    rows.push(Row::Note("No log lines yet.".into()));
+                } else {
+                    for (level, line) in lines.into_iter().rev() {
+                        let is_loud = matches!(level, log::Level::Warn | log::Level::Error);
+                        for wrapped in wrap_words(&line, NOTE_CHARS) {
+                            rows.push(if is_loud {
+                                Row::Warning(wrapped)
+                            } else {
+                                Row::Note(wrapped)
+                            });
+                        }
+                    }
                 }
                 rows
             }

@@ -36,16 +36,19 @@ impl crate::game::ClientGame<'_> {
         if !sunrise_client::options_ui::onscreen_log_enabled() {
             return;
         }
-        let lines = sunrise_level::logging::view_lines();
+        let lines: Vec<_> = sunrise_level::logging::view_lines()
+            .into_iter()
+            .filter(|(_, line)| !line.contains("symphonia_format_ogg"))
+            .collect();
         if lines.is_empty() {
             return;
         }
         let atlas = &self.client.gui.atlas;
-        let start = lines.len().saturating_sub(12);
-        let mut y = 4.0;
+        let start = lines.len().saturating_sub(10);
+        let mut y = 26.0;
         for (level, line) in &lines[start..] {
-            let short = if line.chars().count() > 96 {
-                let cut: String = line.chars().take(93).collect();
+            let short = if line.chars().count() > 62 {
+                let cut: String = line.chars().take(59).collect();
                 format!("{cut}...")
             } else {
                 line.clone()
