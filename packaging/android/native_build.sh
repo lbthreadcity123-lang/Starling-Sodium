@@ -117,8 +117,61 @@ key=$(
 )
 echo "native_build: build $key of $commit with $(ls "$work/mods" | tr '\n' ' ')"
 
+# Workaround: horizon-mixins v0.6.0 rejects #[path] containing '.' or '..'
+python3 - "$work/source" <<'PYHM_PRE'
+import json, pathlib, re, sys
+root = pathlib.Path(sys.argv[1]).resolve()
+path_re = re.compile(r'(#\[\s*path\s*=\s*")([^"]+)("\s*\])')
+def is_bad(val):
+    parts = val.split("/")
+    return ("." in parts) or (".." in parts) or val == ""
+backup = {}
+stubs = []
+counter = 0
+for f in root.rglob("*.rs"):
+    txt = f.read_text(errors="ignore")
+    if "path" not in txt:
+        continue
+    orig_txt = txt
+    def repl(m):
+        nonlocal counter
+        val = m.group(2)
+        if not is_bad(val):
+            return m.group(0)
+        stub = f.parent / f"__hm_stub_{counter}.rs"
+        counter += 1
+        stub.write_text("// temporary stub for horizon-mixins\n")
+        stubs.append(str(stub.relative_to(root)))
+        return f"{m.group(1)}{stub.name}{m.group(3)}"
+    new_txt = path_re.sub(repl, txt)
+    if new_txt != orig_txt:
+        backup[str(f.relative_to(root))] = orig_txt
+        f.write_text(new_txt)
+(root / "__hm_path_backup.json").write_text(json.dumps({"files": backup, "stubs": stubs}))
+print(f"[hm-pre] Patched {len(backup)} files, {len(stubs)} relative #[path] attrs")
+PYHM_PRE
 "$tools/bin/horizon-mixins" apply --workspace "$work/source" --mods "$work/mods" \
   --out "$work/stage"
+python3 - "$work/source" "$work/stage" <<'PYHM_POST'
+import json, pathlib, sys
+src = pathlib.Path(sys.argv[1]).resolve()
+stage = pathlib.Path(sys.argv[2]).resolve()
+mf = src / "__hm_path_backup.json"
+if mf.is_file():
+    data = json.loads(mf.read_text())
+    for base in (src, stage):
+        if not base.is_dir():
+            continue
+        for rel, content in data["files"].items():
+            fp = base / rel
+            if fp.is_file():
+                fp.write_text(content)
+        for rel in data["stubs"]:
+            (base / rel).unlink(missing_ok=True)
+        (base / "__hm_path_backup.json").unlink(missing_ok=True)
+    print(f"[hm-post] Restored {len(data['files'])} files and removed {len(data['stubs'])} stubs in source & stage")
+PYHM_POST
+
 
 # Into the build folder: a file whose bytes changed gets the time of now (no -t), one that did not
 # keeps its time, so Cargo recompiles what changed even when the commit is older than the last
