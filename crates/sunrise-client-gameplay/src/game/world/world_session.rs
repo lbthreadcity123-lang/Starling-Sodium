@@ -208,6 +208,9 @@ impl crate::game::ClientGame<'_> {
             self.client.content_record = Some(folder.to_owned());
             world_content::remember_running();
         }
+        if create.is_some() {
+            self.client.content_record = Some(folder.to_owned());
+        }
         sunrise_gameplay_common::game::world_preload::world_data_used();
         if self.defer_world_entry(PendingWorldEntry::Local {
             folder: folder.to_owned(),

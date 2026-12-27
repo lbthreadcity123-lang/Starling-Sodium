@@ -233,7 +233,7 @@ pub(super) fn entry(folder: &str) -> Entry {
     let running = running();
     let set = kept
         .clone()
-        .unwrap_or_else(|| world_default(enabled(), &loaded(), &running));
+        .unwrap_or_default();
     let code = mod_api::__private::installed_code_ids()
         .map(str::to_owned)
         .collect();
