@@ -97,6 +97,10 @@ impl Title {
             crate::widgets::begin_screen(|| info);
         }
         match &self.mode {
+            Mode::WorldMods { .. } => {
+                crate::ui::menu_background(batch, atlas, 0.0, 0.0, w, h, false);
+                phases(crate::screen_draw::RenderPhase::Background, batch);
+            }
             Mode::Main => {
                 phases(crate::screen_draw::RenderPhase::Background, batch);
                 draw_logo(atlas, batch, w);

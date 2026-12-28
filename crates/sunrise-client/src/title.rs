@@ -206,7 +206,6 @@ pub enum Mode {
     },
     WorldMods {
         world: WorldEntry,
-        screen: crate::pack_screen::PackScreen,
     },
     Edit {
         world: WorldEntry,
@@ -655,6 +654,7 @@ impl Mode {
     pub fn id(&self) -> &'static str {
         match self {
             Self::Main => "title",
+            Self::WorldMods { .. } => "world_mods",
             Self::Realms(_) => "realms",
             Self::Select { .. } => "world_select",
             Self::Create { .. } => "world_create",
@@ -1919,7 +1919,7 @@ impl Title {
             Mode::Edit { .. } => {
                 ScreenInfo::new("edit_world", get("selectWorld.edit.title", "Edit World"))
             }
-            Mode::WorldMods { .. } => ScreenInfo::new("world_mods", "Behavior mod".into()),
+            Mode::WorldMods { .. } => ScreenInfo::new("world_mods", "Behavior mod".to_owned()),
             // EditWorldScreen.makeBackupAndShowToast: a GenericWaitingScreen.
             Mode::Backup { .. } => ScreenInfo::new(
                 "backup",
@@ -2752,16 +2752,8 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             (Mode::Edit { world, .. }, Some(50)) => {
                 self.mode = Mode::WorldMods {
                     world: world.clone(),
-                    screen: crate::pack_screen::PackScreen::new(
-                        &crate::screen_draw::Measure(&self.atlas.font),
-                        crate::text::Text::literal("Behavior mod"),
-                        self.width as i32,
-                        self.height as i32,
-                        true,
-                        Vec::new(),
-                        &[],
-                    ),
                 };
+                Action::None
             }
             (Mode::Edit { world, name, .. }, Some(id @ (30..=36))) => {
                 let world = world.clone();

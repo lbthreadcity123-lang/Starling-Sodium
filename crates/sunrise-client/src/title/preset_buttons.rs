@@ -195,6 +195,7 @@ impl Title {
         let (w, h) = (w.ceil(), h.ceil());
         let b = button;
         match &self.mode {
+            Mode::WorldMods { .. } => Vec::new(),
             Mode::Main => {
                 let mut buttons = self.main_buttons(w, h);
                 // Starling's account, where the game signs in itself: in the top left corner,
