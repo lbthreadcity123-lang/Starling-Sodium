@@ -446,7 +446,9 @@ pub(super) fn native_game_page_rows(s: &Settings) -> Vec<Row> {
         rows.push(Row::Header("sunrise.mods.empty"));
         return rows;
     }
-    let mods = s.mods.installed.iter().enumerate().map(|(i, installed)| {
+    let mods = s.mods.installed.iter().enumerate().filter(|(_, installed)| {
+        installed.id != "dynamic_lights"
+    }).map(|(i, installed)| {
         let on = s.mods.is_on(i);
         let not_built = installed.problem.as_deref() == Some(crate::mod_list::NOT_BUILT);
         let compiled_here = not_built && installed.native.is_some();
