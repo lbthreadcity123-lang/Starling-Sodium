@@ -66,12 +66,16 @@ impl OptionsUi {
             shell.draw_background(s, batch, atlas, in_world, waiting);
             self.size = (w, h);
             FrameDraw::Shell(page)
-        } else if matches!(page, Page::Mods | Page::Packs) {
+        } else if self.world_mods_open || matches!(page, Page::Mods | Page::Packs) {
             ui::menu_background(batch, atlas, 0.0, 0.0, w, h, in_world);
-            match page {
-                Page::Mods => FrameDraw::Mods,
-                Page::Packs => FrameDraw::Packs,
-                _ => unreachable!(),
+            if self.world_mods_open {
+                FrameDraw::Packs
+            } else {
+                match page {
+                    Page::Mods => FrameDraw::Mods,
+                    Page::Packs => FrameDraw::Packs,
+                    _ => unreachable!(),
+                }
             }
         } else {
             let layout = self.built_layout(s, w, h);
@@ -202,7 +206,27 @@ impl OptionsUi {
                 let blink = self.pack_focus.elapsed().as_millis() as u64;
                 let m = crate::screen_draw::Measure(&atlas.font);
                 let mouse = (cursor.0.floor() as i32, cursor.1.floor() as i32);
-                let draws = if matches!(kind, FrameDraw::Mods) {
+                let draws = if self.world_mods_open {
+                    let (iw, ih) = (size.0 as i32, size.1 as i32);
+                    let screen = match self.world_mods_screen.as_mut() {
+                        Some(p) if p.width == iw && p.height == ih => p,
+                        _ => {
+                            let new_screen = crate::pack_screen::PackScreen::new(
+                                &m,
+                                sunrise_level::text::Text::literal("Behavior mod".to_owned()),
+                                iw,
+                                ih,
+                                true,
+                                self.world_mods_left.clone(),
+                                &self.world_mods_right,
+                            );
+                            self.world_mods_screen.insert(new_screen)
+                        }
+                    };
+                    let mut draws = screen.draw(&m, mouse, blink, crate::hud_overlays::now_ms());
+                    screen.bind_icons(&mut draws, atlas, &mut batch.patches);
+                    draws
+                } else if matches!(kind, FrameDraw::Mods) {
                     let screen = self.mods_page(s, atlas, size);
                     let mut draws = screen.draw(&m, mouse, blink, crate::hud_overlays::now_ms());
                     screen.bind_icons(&mut draws, atlas, &mut batch.patches);
