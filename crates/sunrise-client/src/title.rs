@@ -323,7 +323,6 @@ pub enum Mode {
     /// `BanNoticeScreens`: a ConfirmLinkScreen `Gui.addInitialScreens` queued.
     BanNotice(crate::ban_notice::Notice),
 }
-#[derive(Clone, Debug, PartialEq)]
 /// The world whose Edit World's Mod button opened the mods page (read by the game).
 static WORLD_MODS_FOLDER: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
@@ -341,6 +340,7 @@ pub fn take_world_mods_pending() -> Option<String> {
     WORLD_MODS_FOLDER.lock().ok().and_then(|mut g| g.take())
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub enum Action {
     None,
     Quit,
