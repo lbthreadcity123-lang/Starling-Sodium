@@ -755,6 +755,27 @@ impl Loading {
                     self.menu.options.pack_configs = packs::pack_configs(&self.vanilla_root);
                     self.menu.reload_packs = true;
                 }
+                Event::OpenWorldMods => {
+                    if let Some(folder) = sunrise_client::title::world_mods_pending() {
+                        let game_dir = sunrise_gameplay_common::game::game_dir();
+                        let left = super::world_content::installed_content(&game_dir);
+                        let right = super::world_content::world_mods(&folder);
+                        self.menu.options.world_mods_folder = Some(folder);
+                        self.menu.options.world_mods_left = left
+                            .iter()
+                            .map(|id| super::options::behavior_pack_info(id))
+                            .collect();
+                        self.menu.options.world_mods_right = right.into_iter().collect();
+                        self.menu.options.world_mods_open = true;
+                        self.menu.options.world_mods_screen = None;
+                    }
+                }
+                Event::WorldModsDone(selected) => {
+                    if let Some(folder) = self.menu.options.world_mods_folder.clone() {
+                        let set: std::collections::BTreeSet<String> = selected.into_iter().collect();
+                        super::world_content::save_world_mods(&folder, &set);
+                    }
+                }
                 Event::OpenPackFolder => {
                     let dir = packs::packs_dir();
                     let _ = std::fs::create_dir_all(&dir);

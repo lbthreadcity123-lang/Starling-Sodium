@@ -2002,6 +2002,7 @@ pub enum Event {
     ImportPacks(Vec<std::path::PathBuf>),
     /// Behavior mod pressed: the game opens the world's mod panel.
     OpenWorldMods,
+    WorldModsDone(Vec<String>),
     /// One of the performance test's switches (`perf_lab`), by index: the next choice.
     PerfLab(u8),
     /// One of the calibration page's buttons (`calibrate`), by index.
@@ -2172,6 +2173,7 @@ pub struct OptionsUi {
     pub world_mods_open: bool,
     pub world_mods_left: Vec<crate::pack_screen::PackInfo>,
     pub world_mods_right: Vec<String>,
+    pub world_mods_screen: Option<crate::pack_screen::PackScreen>,
     /// The open pack screen, made at its first frame.
     pub pack_screen: Option<crate::pack_screen::PackScreen>,
     /// The Packs page is Create World's Data Packs screen on this folder.
@@ -2326,6 +2328,7 @@ impl Default for OptionsUi {
             world_mods_open: false,
             world_mods_left: Vec::new(),
             world_mods_right: Vec::new(),
+            world_mods_screen: None,
             pack_screen: None,
             data_pack_dir: None,
             data_pack_resources: Default::default(),
@@ -4346,6 +4349,12 @@ impl OptionsUi {
                 );
             }
             Page::Packs => return (self.packs(atlas, size).drag(f64::from(y)), Vec::new()),
+            Page::NativeGame if self.world_mods_open => {
+                if let Some(screen) = self.world_mods_screen.as_mut() {
+                    return (screen.drag(f64::from(y)), Vec::new());
+                }
+                return (false, Vec::new());
+            }
             _ => {}
         }
         let layout = self.built_layout(s, size.0, size.1);
@@ -4477,6 +4486,29 @@ impl OptionsUi {
                 }
                 Do::Link(url) => events.push(Event::OpenLink(url)),
                 Do::Copy(text) => events.push(Event::CopyText(text)),
+            }
+            return (events, handled);
+        }
+        if self.page() == Page::NativeGame && self.world_mods_open {
+            let mut events = Vec::new();
+            if right {
+                return (events, false);
+            }
+            let m = crate::screen_draw::Measure(&atlas.font);
+            let p = self.world_mods(atlas, size);
+            if p.button_at(&m, x as f64, y as f64) {
+                events.push(Event::ButtonClick);
+            }
+            let before = p.search_focused();
+            let (action, handled) = p.click_with_outcome(&m, x as f64, y as f64);
+            if !before && p.search_focused() {
+                self.pack_focus = Instant::now();
+            }
+            if let crate::pack_screen::Action::Done = action {
+                self.world_mods_right = p.commit();
+                self.world_mods_open = false;
+                self.world_mods_screen = None;
+                events.push(Event::WorldModsDone(self.world_mods_right.clone()));
             }
             return (events, handled);
         }
@@ -5283,6 +5315,36 @@ impl OptionsUi {
             screen.resize(&m, w, h);
         }
         screen
+    }
+    /// The Behavior mod panel at this GUI size, made on first use.
+    fn world_mods(
+        &mut self,
+        atlas: &HudAtlas,
+        size: (f32, f32),
+    ) -> &mut crate::pack_screen::PackScreen {
+        let m = crate::screen_draw::Measure(&atlas.font);
+        let (w, h) = (size.0 as i32, size.1 as i32);
+        match &mut self.world_mods_screen {
+            Some(p) => {
+                if p.width != w || p.height != h {
+                    p.resize(&m, w, h);
+                }
+            }
+            None => {
+                self.pack_focus = Instant::now();
+                let screen = crate::pack_screen::PackScreen::new(
+                    &m,
+                    "Behavior mod",
+                    w,
+                    h,
+                    true,
+                    self.world_mods_left.clone(),
+                    &self.world_mods_right,
+                );
+                self.world_mods_screen = Some(screen);
+            }
+        }
+        self.world_mods_screen.as_mut().unwrap()
     }
     /// The pack screen at this GUI size, made on first use.
     fn packs(&mut self, atlas: &HudAtlas, size: (f32, f32)) -> &mut crate::pack_screen::PackScreen {

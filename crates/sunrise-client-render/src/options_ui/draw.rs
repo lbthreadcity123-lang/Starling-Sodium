@@ -111,7 +111,22 @@ impl OptionsUi {
                 let blink = self.pack_focus.elapsed().as_millis() as u64;
                 let m = crate::screen_draw::Measure(&atlas.font);
                 let mouse = (cursor.0.floor() as i32, cursor.1.floor() as i32);
-                let draws = if page == Page::Mods {
+                let draws = if self.world_mods_open {
+        if let Some(screen) = self.world_mods_screen.as_ref() {
+            screen.draw(&m, mouse, blink, crate::hud_overlays::now_ms())
+        } else {
+            let screen = crate::pack_screen::PackScreen::new(
+                &m,
+                "Behavior mod",
+                iw,
+                ih,
+                true,
+                self.world_mods_left.clone(),
+                &self.world_mods_right,
+            );
+            screen.draw(&m, mouse, blink, crate::hud_overlays::now_ms())
+        }
+    } else if page == Page::Mods {
                     if let Some(screen) = self
                         .mods_screen
                         .as_ref()
