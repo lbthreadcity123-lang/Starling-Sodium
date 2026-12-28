@@ -4449,6 +4449,8 @@ impl OptionsUi {
                 Do::None => {}
                 Do::OpenFolder => events.push(Event::OpenModFolder),
                 Do::Back => events.extend(self.back(s)),
+                Do::BehaviorMods => {}
+                Do::ResourcesShaders => self.push(Page::Packs),
                 Do::Config(i)
                     if s.mods.is_on(i)
                         && s.mods.installed[i]

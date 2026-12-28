@@ -53,6 +53,10 @@ pub enum Action {
     OpenFolder,
     /// The Back button.
     Back,
+    /// Behavior mod: the mods this world plays with.
+    BehaviorMods,
+    /// Resources + shader: the packs, global to every world.
+    ResourcesShaders,
     /// Config: the settings page of the native mod at this index of `ModList::installed`.
     Config(usize),
     /// Homepage, Issues or the license: this link, through a confirmation.
@@ -178,7 +182,7 @@ struct Geo {
     /// Homepage, Issues and Config.
     buttons: [[i32; 4]; 3],
     /// Open Mods Folder and Back.
-    footer: [[i32; 4]; 2],
+    footer: [[i32; 4]; 4],
 }
 
 impl Geo {
@@ -405,7 +409,10 @@ impl ModsScreen {
                     CONTROL_H,
                 ]
             }),
-            footer: [0, 1].map(|i| [footer_x + i * (footer_w + 4), footer_y, footer_w, 20]),
+            footer: [0, 1, 2, 3].map(|i| {
+                let (col, row) = (i % 2, i / 2);
+                [footer_x + col * (footer_w + 4), footer_y - row * 24, footer_w, 20]
+            }),
         }
     }
     /// Puts the search box where the layout has it.
@@ -744,7 +751,12 @@ impl ModsScreen {
     ) -> (Action, bool, bool) {
         self.place();
         let g = self.geo();
-        let footer_labels = [tr("sunrise.mods.open_folder"), tr("gui.back")];
+        let footer_labels = [
+            tr("sunrise.mods.open_folder"),
+            tr("gui.back"),
+            tr("Behavior mod"),
+            tr("Resources + shader"),
+        ];
         for (i, r) in g.footer.into_iter().enumerate() {
             if hit(r, x, y)
                 && crate::widgets::matches_selected_engine_widget(
@@ -755,10 +767,11 @@ impl ModsScreen {
                 )
             {
                 self.search.focused = false;
-                let action = if i == 0 {
-                    Action::OpenFolder
-                } else {
-                    Action::Back
+                let action = match i {
+                    0 => Action::OpenFolder,
+                    1 => Action::Back,
+                    2 => Action::BehaviorMods,
+                    _ => Action::ResourcesShaders,
                 };
                 return (action, true, true);
             }
@@ -1108,7 +1121,12 @@ impl ModsScreen {
         }
 
         // The footer.
-        let labels = [tr("sunrise.mods.open_folder"), tr("gui.back")];
+        let labels = [
+            tr("sunrise.mods.open_folder"),
+            tr("gui.back"),
+            tr("Behavior mod"),
+            tr("Resources + shader"),
+        ];
         for (r, label) in g.footer.into_iter().zip(&labels) {
             let hover = d::inside(mouse, r[0], r[1], r[2], r[3]);
             crate::widgets::widget_cursor(hover, true);
