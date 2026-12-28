@@ -349,6 +349,14 @@ impl Title {
                     ),
                     b(
                         x,
+                        top + 189.0,
+                        200.0,
+                        &lang::get_or("sunrise.world_mods.button", "Mod"),
+                        true,
+                        50,
+                    ),
+                    b(
+                        x,
                         top + 214.0,
                         98.0,
                         &lang::get_or("selectWorld.edit.save", "Save"),

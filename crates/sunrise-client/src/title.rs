@@ -204,6 +204,10 @@ pub enum Mode {
         focus: u8,
         options: WorldOptions,
     },
+    WorldMods {
+        world: WorldEntry,
+        screen: crate::pack_screen::PackScreen,
+    },
     Edit {
         world: WorldEntry,
         name: String,
@@ -1915,6 +1919,7 @@ impl Title {
             Mode::Edit { .. } => {
                 ScreenInfo::new("edit_world", get("selectWorld.edit.title", "Edit World"))
             }
+            Mode::WorldMods { .. } => ScreenInfo::new("world_mods", "Behavior mod".into()),
             // EditWorldScreen.makeBackupAndShowToast: a GenericWaitingScreen.
             Mode::Backup { .. } => ScreenInfo::new(
                 "backup",
@@ -2743,6 +2748,20 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                     self.last_world_click = None;
                 }
                 Action::None
+            }
+            (Mode::Edit { world, .. }, Some(50)) => {
+                self.mode = Mode::WorldMods {
+                    world: world.clone(),
+                    screen: crate::pack_screen::PackScreen::new(
+                        &crate::screen_draw::Measure(&self.atlas.font),
+                        crate::text::Text::literal("Behavior mod"),
+                        self.width as i32,
+                        self.height as i32,
+                        true,
+                        Vec::new(),
+                        &[],
+                    ),
+                };
             }
             (Mode::Edit { world, name, .. }, Some(id @ (30..=36))) => {
                 let world = world.clone();
