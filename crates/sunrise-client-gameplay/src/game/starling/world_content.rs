@@ -318,6 +318,27 @@ fn last_from(text: &str, enabled_now: &BTreeSet<String>) -> Option<BTreeSet<Stri
     // saved), so it does not start the next one.
     enabled_now.is_subset(&mods).then_some(mods)
 }
+/// The content mods installed in the mods folder (native ones and data-only ones left out):
+/// the list Behavior mod's left column shows.
+pub fn installed_content(game_dir: &Path) -> BTreeSet<String> {
+    use sunrise_mod_package::{Capability, Package, find, mod_list::DIR};
+    let mut out = BTreeSet::new();
+    for path in find(&game_dir.join(DIR)) {
+        let Ok(package) = Package::read(&path) else {
+            continue;
+        };
+        let m = &package.manifest;
+        if package.is_native()
+            || !m.capabilities.contains(&Capability::Registries)
+            || !adds_blocks_or_items(&path, &m.id)
+        {
+            continue;
+        }
+        out.insert(m.id.clone());
+    }
+    out
+}
+
 /// The content mods this start loads (`ModsState::select` takes them for Options > Mods' own):
 /// the ones turned on there, but for the mods adding blocks or items (`Capability::Registries`)
 /// the set a restart asked for (`next_start`), else the last world's while Options > Mods turns
