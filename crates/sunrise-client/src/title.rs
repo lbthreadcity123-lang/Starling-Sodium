@@ -3921,6 +3921,10 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
             // OptimizeWorldScreen: `shouldCloseOnEsc` is false; the Backup wait takes no input.
             Mode::Backup { .. } | Mode::Optimize { .. } => {}
             Mode::MissingMods { .. } => self.leave_closed_for_missing_mods(),
+            Mode::WorldMods { world } => {
+                let name = world.name.clone();
+                self.edit_world(name, world.clone())
+            }
             // BackupConfirmScreen.keyPressed: Escape runs `onCancel`, the Edit World screen again.
             Mode::OptimizeConfirm { world, name, .. } | Mode::AdoptBiomeRegions { world, name } => {
                 self.edit_world(name.clone(), world.clone())
