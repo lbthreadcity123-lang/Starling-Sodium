@@ -39,7 +39,7 @@ impl crate::game::ClientGame<'_> {
             Action::Credits => {
                 self.open_options_at(true, sunrise_client::options_ui::Page::Credits)
             }
-            Action::Mods => self.open_options_at(true, sunrise_client::options_ui::Page::Mods),
+            Action::Mods => self.open_options_at(true, if sunrise_client::title::world_mods_pending().is_some() { sunrise_client::options_ui::Page::NativeGame } else { sunrise_client::options_ui::Page::Mods }),
             Action::OpenUri(uri) => packs::open_uri(&uri),
             Action::CopyText(text) => {
                 use sunrise_client::clipboard::Clipboard;

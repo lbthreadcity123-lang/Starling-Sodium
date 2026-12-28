@@ -324,6 +324,23 @@ pub enum Mode {
     BanNotice(crate::ban_notice::Notice),
 }
 #[derive(Clone, Debug, PartialEq)]
+/// The world whose Edit World's Mod button opened the mods page (read by the game).
+static WORLD_MODS_FOLDER: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+pub fn set_world_mods_pending(folder: String) {
+    if let Ok(mut g) = WORLD_MODS_FOLDER.lock() {
+        *g = Some(folder);
+    }
+}
+
+pub fn world_mods_pending() -> Option<String> {
+    WORLD_MODS_FOLDER.lock().ok().and_then(|g| g.clone())
+}
+
+pub fn take_world_mods_pending() -> Option<String> {
+    WORLD_MODS_FOLDER.lock().ok().and_then(|mut g| g.take())
+}
+
 pub enum Action {
     None,
     Quit,
@@ -2750,10 +2767,8 @@ Would you like to enable the Narrator or visit the Accessibility Settings?",
                 Action::None
             }
             (Mode::Edit { world, .. }, Some(50)) => {
-                self.mode = Mode::WorldMods {
-                    world: world.clone(),
-                };
-                Action::None
+                set_world_mods_pending(world.folder.clone());
+                Action::Mods
             }
             (Mode::Edit { world, name, .. }, Some(id @ (30..=36))) => {
                 let world = world.clone();
