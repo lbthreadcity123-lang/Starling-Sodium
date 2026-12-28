@@ -2000,6 +2000,8 @@ pub enum Event {
     DiagnosticsCopyLog,
     /// Dropped resource packs accepted on the confirmation screen.
     ImportPacks(Vec<std::path::PathBuf>),
+    /// Behavior mod pressed: the game opens the world's mod panel.
+    OpenWorldMods,
     /// One of the performance test's switches (`perf_lab`), by index: the next choice.
     PerfLab(u8),
     /// One of the calibration page's buttons (`calibrate`), by index.
@@ -2165,6 +2167,11 @@ pub struct OptionsUi {
     /// Packs: the packs found and the selection the screen opens with.
     pub pack_infos: Vec<crate::pack_screen::PackInfo>,
     pub pack_selection: Vec<String>,
+    /// Behavior mod: the world being edited, its content mods (left), and the ones it plays with (right).
+    pub world_mods_folder: Option<String>,
+    pub world_mods_open: bool,
+    pub world_mods_left: Vec<crate::pack_screen::PackInfo>,
+    pub world_mods_right: Vec<String>,
     /// The open pack screen, made at its first frame.
     pub pack_screen: Option<crate::pack_screen::PackScreen>,
     /// The Packs page is Create World's Data Packs screen on this folder.
@@ -2315,6 +2322,10 @@ impl Default for OptionsUi {
             mods_screen: None,
             pack_infos: Vec::new(),
             pack_selection: Vec::new(),
+            world_mods_folder: None,
+            world_mods_open: false,
+            world_mods_left: Vec::new(),
+            world_mods_right: Vec::new(),
             pack_screen: None,
             data_pack_dir: None,
             data_pack_resources: Default::default(),
@@ -4689,7 +4700,7 @@ impl OptionsUi {
                             self.capture_video_atlas(s);
                         }
                         Act::Done => events.extend(self.done(s)),
-                        Act::BehaviorMods => {}
+                        Act::BehaviorMods => events.push(Event::OpenWorldMods),
                         Act::ResourcesShaders => self.push(Page::Packs),
                         Act::RetryWardrobeSync => self.start_wardrobe_sync(),
                         Act::OpenWardrobeFolder => {
@@ -6185,7 +6196,7 @@ impl OptionsUi {
                             self.push(p);
                             self.capture_video_atlas(s);
                         }
-                        Act::BehaviorMods => {}
+                        Act::BehaviorMods => events.push(Event::OpenWorldMods),
                         Act::ResourcesShaders => {
                             self.push(Page::Packs);
                         }

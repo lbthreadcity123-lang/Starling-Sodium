@@ -339,6 +339,32 @@ pub fn installed_content(game_dir: &Path) -> BTreeSet<String> {
     out
 }
 
+/// The mods a world plays with, for Behavior mod's right column.
+pub fn world_mods(folder: &str) -> BTreeSet<String> {
+    recorded(folder).unwrap_or_default()
+}
+
+/// Saves a world's mods from Behavior mod (Done), and restarts the game when they differ from the
+/// set running now. Returns true when a restart was requested.
+pub fn save_world_mods(folder: &str, set: &BTreeSet<String>) -> bool {
+    record(folder, set);
+    if *set != running() {
+        let _ = request_restart(
+            folder,
+            set,
+            Created {
+                name: folder.to_owned(),
+                seed: None,
+                creative: false,
+                options: Default::default(),
+            },
+        );
+        restart();
+        return true;
+    }
+    false
+}
+
 /// The content mods this start loads (`ModsState::select` takes them for Options > Mods' own):
 /// the ones turned on there, but for the mods adding blocks or items (`Capability::Registries`)
 /// the set a restart asked for (`next_start`), else the last world's while Options > Mods turns

@@ -714,6 +714,19 @@ impl crate::game::ClientGame<'_> {
                     self.reload_packs();
                 }
                 Event::OpenPackFolder => self.open_game_folder(&super::packs::packs_dir()),
+                Event::OpenWorldMods => {
+                    if let Some(folder) = sunrise_client::title::world_mods_pending() {
+                        let game_dir = sunrise_gameplay_common::game::game_dir();
+                        let left = super::world_content::installed_content(&game_dir);
+                        let right = super::world_content::world_mods(&folder);
+                        self.client.options_ui.world_mods_folder = Some(folder.clone());
+                        self.client.options_ui.world_mods_left = left.iter().map(|id| {
+                            super::options::behavior_pack_info(id)
+                        }).collect();
+                        self.client.options_ui.world_mods_right = right.into_iter().collect();
+                        self.client.options_ui.world_mods_open = true;
+                    }
+                }
                 Event::OpenModFolder => self.open_game_folder(
                     &sunrise_gameplay_common::game::game_dir()
                         .join(sunrise_mod_package::mod_list::DIR),
@@ -1261,3 +1274,19 @@ mod menu_frame_cap_tests {
         assert_eq!(menu_frame_cap(30, true), 30);
     }
 }
+
+/// A content mod as a Behavior mod row: its id, name and description from its manifest.
+pub(crate) fn behavior_pack_info(id: &str) -> sunrise_client::pack_screen::PackInfo {
+    use sunrise_client::pack_screen::{Compat, PackInfo, Source};
+    use sunrise_client::text::Text;
+    PackInfo {
+        id: id.to_owned(),
+        title: Text::literal(id.to_owned()),
+        description: Text::literal(String::new()),
+        description_style: Default::default(),
+        source: Source::World,
+        compat: Compat::Ok,
+        icon: None,
+    }
+}
+
