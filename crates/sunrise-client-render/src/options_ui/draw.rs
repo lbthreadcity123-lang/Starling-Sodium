@@ -106,7 +106,7 @@ impl OptionsUi {
                 calibration.draw_contents(batch, atlas, cursor, layout);
             } else if let Some(shell) = self.shell() {
                 shell.collect_widgets(s, batch, atlas, cursor);
-            } else if matches!(page, Page::Mods | Page::Packs) {
+            } else if self.world_mods_open || matches!(page, Page::Mods | Page::Packs) {
                 let (iw, ih) = (w as i32, h as i32);
                 let blink = self.pack_focus.elapsed().as_millis() as u64;
                 let m = crate::screen_draw::Measure(&atlas.font);
@@ -117,7 +117,7 @@ impl OptionsUi {
         } else {
             let screen = crate::pack_screen::PackScreen::new(
                 &m,
-                "Behavior mod",
+                sunrise_level::text::Text::literal("Behavior mod".to_owned()),
                 iw,
                 ih,
                 true,

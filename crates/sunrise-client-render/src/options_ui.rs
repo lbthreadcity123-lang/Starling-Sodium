@@ -4501,14 +4501,15 @@ impl OptionsUi {
             }
             let before = p.search_focused();
             let (action, handled) = p.click_with_outcome(&m, x as f64, y as f64);
-            if !before && p.search_focused() {
-                self.pack_focus = Instant::now();
-            }
+            let focus_now = !before && p.search_focused();
             if let crate::pack_screen::Action::Done = action {
                 self.world_mods_right = p.commit();
                 self.world_mods_open = false;
                 self.world_mods_screen = None;
                 events.push(Event::WorldModsDone(self.world_mods_right.clone()));
+            }
+            if focus_now {
+                self.pack_focus = Instant::now();
             }
             return (events, handled);
         }
@@ -5334,7 +5335,7 @@ impl OptionsUi {
                 self.pack_focus = Instant::now();
                 let screen = crate::pack_screen::PackScreen::new(
                     &m,
-                    "Behavior mod",
+                    sunrise_level::text::Text::literal("Behavior mod".to_owned()),
                     w,
                     h,
                     true,
