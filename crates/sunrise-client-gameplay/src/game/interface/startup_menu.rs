@@ -1750,10 +1750,11 @@ fn list_menu_mods(mods: &mut sunrise_mod_package::mod_list::ModList) {
             continue;
         };
         let m = &package.manifest;
+        let id = m.id.clone();
         mods.info
-            .insert(m.id.clone(), ModInfo::of(m, package.icon.as_ref()));
+            .insert(id.clone(), ModInfo::of(m, package.icon.as_ref()));
         mods.installed.push(Installed {
-            id: m.id.clone(),
+            id,
             title: format!("{} {}", m.name, m.version),
             description: m.description.clone(),
             problem: None,
@@ -1761,6 +1762,7 @@ fn list_menu_mods(mods: &mut sunrise_mod_package::mod_list::ModList) {
             native: None,
         });
     }
+    mods.installed.sort_by(|a, b| a.id.cmp(&b.id));
 }
 
 #[cfg(test)]

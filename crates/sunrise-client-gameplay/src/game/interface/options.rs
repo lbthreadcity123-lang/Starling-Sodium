@@ -219,6 +219,9 @@ impl crate::game::ClientGame<'_> {
     /// were opened: the recipe book's settings, World Options, the title or
     /// the pause menu.
     pub fn leave_options(&mut self) {
+        self.client.options_ui.world_mods_open = false;
+        self.client.options_ui.world_mods_screen = None;
+        self.client.options_ui.world_mods_folder = None;
         // Opened from a world's Edit World (Mod button): back to that world's Edit World.
         if let Some(folder) = sunrise_client::title::take_world_mods_pending()
             && let Some(title) = self.client.title.0.as_mut()
