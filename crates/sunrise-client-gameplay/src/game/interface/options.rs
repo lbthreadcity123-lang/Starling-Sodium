@@ -219,9 +219,9 @@ impl crate::game::ClientGame<'_> {
     /// were opened: the recipe book's settings, World Options, the title or
     /// the pause menu.
     pub fn leave_options(&mut self) {
-        self.client.options_ui.world_mods_open = false;
-        self.client.options_ui.world_mods_screen = None;
-        self.client.options_ui.world_mods_folder = None;
+        self.client.chat_ui.options.world_mods_open = false;
+        self.client.chat_ui.options.world_mods_screen = None;
+        self.client.chat_ui.options.world_mods_folder = None;
         // Opened from a world's Edit World (Mod button): back to that world's Edit World.
         if let Some(folder) = sunrise_client::title::take_world_mods_pending()
             && let Some(title) = self.client.title.0.as_mut()
@@ -718,7 +718,7 @@ impl crate::game::ClientGame<'_> {
                 }
                 Event::OpenPackFolder => self.open_game_folder(&super::packs::packs_dir()),
                 Event::WorldModsDone(selected) => {
-                    if let Some(folder) = self.client.options_ui.world_mods_folder.clone() {
+                    if let Some(folder) = self.client.chat_ui.options.world_mods_folder.clone() {
                         let set: std::collections::BTreeSet<String> = selected.into_iter().collect();
                         super::world_content::save_world_mods(&folder, &set);
                     }
@@ -728,12 +728,12 @@ impl crate::game::ClientGame<'_> {
                         let game_dir = sunrise_gameplay_common::game::game_dir();
                         let left = super::world_content::installed_content(&game_dir);
                         let right = super::world_content::world_mods(&folder);
-                        self.client.options_ui.world_mods_folder = Some(folder.clone());
-                        self.client.options_ui.world_mods_left = left.iter().map(|id| {
+                        self.client.chat_ui.options.world_mods_folder = Some(folder.clone());
+                        self.client.chat_ui.options.world_mods_left = left.iter().map(|id| {
                             super::options::behavior_pack_info(id)
                         }).collect();
-                        self.client.options_ui.world_mods_right = right.into_iter().collect();
-                        self.client.options_ui.world_mods_open = true;
+                        self.client.chat_ui.options.world_mods_right = right.into_iter().collect();
+                        self.client.chat_ui.options.world_mods_open = true;
                     }
                 }
                 Event::OpenModFolder => self.open_game_folder(
