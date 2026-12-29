@@ -172,6 +172,7 @@ pub enum Event {
     QuietCommands,
     /// The server supports private custom recipe-book synchronization.
     CustomBooks,
+    ModDownloadAllowed(bool),
     /// The server samples far terrain for this client (`lod_net`).
     FarTerrain(crate::lod_net::Offer),
     /// ClientConfigurationPacketListenerImpl.handleEnabledFeatures.
@@ -278,7 +279,7 @@ impl Event {
             | Self::Reconfigured { .. }
             | Self::Features(_)
             | Self::FarTerrain(_)
-            | Self::CustomBooks
+            | Self::CustomBooks | Self::ModDownloadAllowed(_)
             | Self::QuietCommands
             | Self::DecodeError(_)
             | Self::Disconnected { .. } => false,
@@ -312,7 +313,7 @@ impl Event {
             Self::FinishConfiguration(task) => task.owned_bytes(),
             Self::Configuration(task) => task.owned_bytes(),
             Self::Cookie(task) => size_of::<CookieTask>() + task.cookie.owned_bytes(),
-            Self::QuietCommands | Self::CustomBooks | Self::ClearDialog | Self::PackPop(_) => 0,
+            Self::QuietCommands | Self::CustomBooks | Self::ModDownloadAllowed(_) | Self::ClearDialog | Self::PackPop(_) => 0,
             Self::FarTerrain(crate::lod_net::Offer {
                 distance: _,
                 in_flight: _,
@@ -2694,6 +2695,7 @@ fn brand_event(payload: &cfg::CustomPayload) -> Option<Event> {
             .map(Event::Brand),
         sunrise_protocol::quiet::CHANNEL => Some(Event::QuietCommands),
         sunrise_protocol::custom_book::CHANNEL => Some(Event::CustomBooks),
+        sunrise_protocol::mod_download::CHANNEL => sunrise_protocol::mod_download::decode(&payload.data).map(Event::ModDownloadAllowed),
         crate::lod_net::CHANNEL => {
             crate::lod_net::Offer::decode(&payload.data).map(Event::FarTerrain)
         }

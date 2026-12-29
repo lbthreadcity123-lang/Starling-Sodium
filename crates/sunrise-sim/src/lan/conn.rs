@@ -1848,6 +1848,13 @@ fn login_and_configure(
                 data: sunrise_protocol::custom_book::CAPABILITY.to_vec(),
             }),
         )?;
+        send(
+            c,
+            cfg::Clientbound::CustomPayload(cfg::CustomPayload {
+                channel: sunrise_protocol::mod_download::CHANNEL.into(),
+                data: sunrise_protocol::mod_download::encode(true).to_vec(),
+            }),
+        )?;
         c.ask_viewed_levels().map_err(e)?;
         c.ask_menu_extra_rev().map_err(e)?;
     }
