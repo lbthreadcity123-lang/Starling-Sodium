@@ -182,8 +182,9 @@ fn world_dir(folder: &str) -> PathBuf {
 }
 
 /// The content mods world `folder` plays with, when it says.
-pub(super) fn recorded(folder: &str) -> Option<BTreeSet<String>> {
-    read_set(&world_dir(folder).join(WORLD_FILE))
+pub(super) fn recorded(_folder: &str) -> Option<BTreeSet<String>> {
+    // Every world plays with the mods turned on in Options > Mods.
+    None
 }
 
 fn read_set(path: &Path) -> Option<BTreeSet<String>> {
@@ -233,7 +234,7 @@ pub(super) fn entry(folder: &str) -> Entry {
     let running = running();
     let set = kept
         .clone()
-        .unwrap_or_default();
+        .unwrap_or_else(|| world_default(enabled(), &loaded(), &running));
     let code = mod_api::__private::installed_code_ids()
         .map(str::to_owned)
         .collect();
@@ -318,53 +319,6 @@ fn last_from(text: &str, enabled_now: &BTreeSet<String>) -> Option<BTreeSet<Stri
     // saved), so it does not start the next one.
     enabled_now.is_subset(&mods).then_some(mods)
 }
-/// The content mods installed in the mods folder (native ones and data-only ones left out):
-/// the list Behavior mod's left column shows.
-pub fn installed_content(game_dir: &Path) -> BTreeSet<String> {
-    use sunrise_mod_package::{Capability, Package, find, mod_list::DIR};
-    let mut out = BTreeSet::new();
-    for path in find(&game_dir.join(DIR)) {
-        let Ok(package) = Package::read(&path) else {
-            continue;
-        };
-        let m = &package.manifest;
-        if package.is_native()
-            || !m.capabilities.contains(&Capability::Registries)
-            || !adds_blocks_or_items(&path, &m.id)
-        {
-            continue;
-        }
-        out.insert(m.id.clone());
-    }
-    out
-}
-
-/// The mods a world plays with, for Behavior mod's right column.
-pub fn world_mods(folder: &str) -> BTreeSet<String> {
-    recorded(folder).unwrap_or_default()
-}
-
-/// Saves a world's mods from Behavior mod (Done), and restarts the game when they differ from the
-/// set running now. Returns true when a restart was requested.
-pub fn save_world_mods(folder: &str, set: &BTreeSet<String>) -> bool {
-    record(folder, set);
-    if *set != running() {
-        let _ = request_restart(
-            folder,
-            set,
-            Created {
-                name: folder.to_owned(),
-                seed: None,
-                creative: false,
-                options: Default::default(),
-            },
-        );
-        restart();
-        return true;
-    }
-    false
-}
-
 /// The content mods this start loads (`ModsState::select` takes them for Options > Mods' own):
 /// the ones turned on there, but for the mods adding blocks or items (`Capability::Registries`)
 /// the set a restart asked for (`next_start`), else the last world's while Options > Mods turns

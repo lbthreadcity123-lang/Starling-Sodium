@@ -219,24 +219,6 @@ impl crate::game::ClientGame<'_> {
     /// were opened: the recipe book's settings, World Options, the title or
     /// the pause menu.
     pub fn leave_options(&mut self) {
-        self.client.chat_ui.options.world_mods_open = false;
-        self.client.chat_ui.options.world_mods_screen = None;
-        self.client.chat_ui.options.world_mods_folder = None;
-        // Opened from a world's Edit World (Mod button): back to that world's Edit World.
-        if let Some(folder) = sunrise_client::title::take_world_mods_pending()
-            && let Some(title) = self.client.title.0.as_mut()
-            && let Some(world) = sunrise_client::title::list_worlds(&title.saves)
-                .into_iter()
-                .find(|w| w.folder == folder)
-        {
-            let name = world.name.clone();
-            title.set_mode(sunrise_client::title::Mode::Edit {
-                world,
-                name,
-                focused: false,
-                adopt_regions: false,
-            });
-        }
         if let Some(crate::game::client_side::ParentScreen::Mod(parent_mod)) =
             self.client.screen_parent_stack.pop()
         {
@@ -717,25 +699,6 @@ impl crate::game::ClientGame<'_> {
                     self.reload_packs();
                 }
                 Event::OpenPackFolder => self.open_game_folder(&super::packs::packs_dir()),
-                Event::WorldModsDone(selected) => {
-                    if let Some(folder) = self.client.chat_ui.options.world_mods_folder.clone() {
-                        let set: std::collections::BTreeSet<String> = selected.into_iter().collect();
-                        super::world_content::save_world_mods(&folder, &set);
-                    }
-                }
-                Event::OpenWorldMods => {
-                    if let Some(folder) = sunrise_client::title::world_mods_pending() {
-                        let game_dir = sunrise_gameplay_common::game::game_dir();
-                        let left = super::world_content::installed_content(&game_dir);
-                        let right = super::world_content::world_mods(&folder);
-                        self.client.chat_ui.options.world_mods_folder = Some(folder.clone());
-                        self.client.chat_ui.options.world_mods_left = left.iter().map(|id| {
-                            super::options::behavior_pack_info(id)
-                        }).collect();
-                        self.client.chat_ui.options.world_mods_right = right.into_iter().collect();
-                        self.client.chat_ui.options.world_mods_open = true;
-                    }
-                }
                 Event::OpenModFolder => self.open_game_folder(
                     &sunrise_gameplay_common::game::game_dir()
                         .join(sunrise_mod_package::mod_list::DIR),
@@ -1283,23 +1246,3 @@ mod menu_frame_cap_tests {
         assert_eq!(menu_frame_cap(30, true), 30);
     }
 }
-
-/// A content mod as a Behavior mod row: its id, name and description from its manifest.
-pub(crate) fn behavior_pack_info(id: &str) -> sunrise_level::pack_meta::PackInfo {
-    use sunrise_level::pack_meta::{Compat, PackInfo, PackSource, Position};
-    use sunrise_level::text::Text;
-    PackInfo {
-        id: id.to_owned(),
-        title: Text::literal(id.to_owned()),
-        description: Text::literal(String::new()),
-        description_style: Default::default(),
-        source: PackSource::World,
-        compat: Compat::Compatible,
-        icon: None,
-        required: false,
-        position: Position::Top,
-        fixed: false,
-        hidden: false,
-    }
-}
-

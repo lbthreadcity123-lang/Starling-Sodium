@@ -755,27 +755,6 @@ impl Loading {
                     self.menu.options.pack_configs = packs::pack_configs(&self.vanilla_root);
                     self.menu.reload_packs = true;
                 }
-                Event::OpenWorldMods => {
-                    if let Some(folder) = sunrise_client::title::world_mods_pending() {
-                        let game_dir = sunrise_gameplay_common::game::game_dir();
-                        let left = super::world_content::installed_content(&game_dir);
-                        let right = super::world_content::world_mods(&folder);
-                        self.menu.options.world_mods_folder = Some(folder);
-                        self.menu.options.world_mods_left = left
-                            .iter()
-                            .map(|id| super::options::behavior_pack_info(id))
-                            .collect();
-                        self.menu.options.world_mods_right = right.into_iter().collect();
-                        self.menu.options.world_mods_open = true;
-                        self.menu.options.world_mods_screen = None;
-                    }
-                }
-                Event::WorldModsDone(selected) => {
-                    if let Some(folder) = self.menu.options.world_mods_folder.clone() {
-                        let set: std::collections::BTreeSet<String> = selected.into_iter().collect();
-                        super::world_content::save_world_mods(&folder, &set);
-                    }
-                }
                 Event::OpenPackFolder => {
                     let dir = packs::packs_dir();
                     let _ = std::fs::create_dir_all(&dir);
@@ -1046,7 +1025,7 @@ impl Loading {
             Action::Credits => self.open_menu_options(Page::Credits),
             Action::Mods => {
                 list_menu_mods(&mut self.settings.mods);
-                self.open_menu_options(if sunrise_client::title::world_mods_pending().is_some() { Page::NativeGame } else { Page::Mods });
+                self.open_menu_options(Page::Mods);
             }
             Action::OpenUri(uri) => super::packs::open_uri(&uri),
             Action::CopyText(text) => {
@@ -1750,11 +1729,10 @@ fn list_menu_mods(mods: &mut sunrise_mod_package::mod_list::ModList) {
             continue;
         };
         let m = &package.manifest;
-        let id = m.id.clone();
         mods.info
-            .insert(id.clone(), ModInfo::of(m, package.icon.as_ref()));
+            .insert(m.id.clone(), ModInfo::of(m, package.icon.as_ref()));
         mods.installed.push(Installed {
-            id,
+            id: m.id.clone(),
             title: format!("{} {}", m.name, m.version),
             description: m.description.clone(),
             problem: None,
@@ -1762,7 +1740,6 @@ fn list_menu_mods(mods: &mut sunrise_mod_package::mod_list::ModList) {
             native: None,
         });
     }
-    mods.installed.sort_by(|a, b| a.id.cmp(&b.id));
 }
 
 #[cfg(test)]
