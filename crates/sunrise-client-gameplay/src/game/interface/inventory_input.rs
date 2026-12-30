@@ -302,35 +302,40 @@ impl crate::game::ClientGame<'_> {
                     self.client.inv_clicks.skip_release();
                     return true;
                 }
-            } else if self.click_open_inventory(Some(slot), 0, Input::Pickup) {
-                if let Some(carried) = self.common.carried.clone().filter(|s| !s.is_empty()) {
-                    let max_stack = self.items().get(&carried.item).map_or(64, |i| i.max_stack);
-                    let mut target_slot = None;
+            } else if let Some(crafted) = self.slot_view(slot).filter(|s| !s.is_empty()) {
+                let max_stack = self.items().get(&crafted.item).map_or(64, |i| i.max_stack);
+                let mut target_slot = None;
+                for i in (0..9).chain(9..36) {
+                    if let Some(existing) = self.slot_view(i)
+                        && !existing.is_empty()
+                        && existing.item == crafted.item
+                        && existing.count < max_stack
+                    {
+                        target_slot = Some(i);
+                        break;
+                    }
+                }
+                if target_slot.is_none() {
                     for i in (0..9).chain(9..36) {
-                        if let Some(existing) = self.slot_view(i)
-                            && !existing.is_empty()
-                            && existing.item == carried.item
-                            && existing.count < max_stack
-                        {
+                        if self.slot_view(i).is_none_or(|s| s.is_empty()) {
                             target_slot = Some(i);
                             break;
                         }
                     }
-                    if target_slot.is_none() {
-                        for i in (0..9).chain(9..36) {
-                            if self.slot_view(i).is_none_or(|s| s.is_empty()) {
-                                target_slot = Some(i);
-                                break;
-                            }
-                        }
-                    }
-                    if let Some(dest) = target_slot {
-                        self.click_open_inventory(Some(dest), 0, Input::Pickup);
-                    }
                 }
-                self.client.last_inv_click = None;
-                self.client.inv_clicks.skip_release();
-                return true;
+                let ok = if let Some(dest) = target_slot {
+                    self.menu_ops(&[
+                        (Some(slot), 0, Input::Pickup),
+                        (Some(dest), 0, Input::Pickup),
+                    ])
+                } else {
+                    self.click_open_inventory(Some(slot), 0, Input::Pickup)
+                };
+                if ok {
+                    self.client.last_inv_click = None;
+                    self.client.inv_clicks.skip_release();
+                    return true;
+                }
             }
         }
 
