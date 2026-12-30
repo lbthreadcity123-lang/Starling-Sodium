@@ -1278,7 +1278,10 @@ mod menu_frame_cap_tests {
 
 /// A content mod as a Behavior mod row: its id, name and description from its manifest.
 pub(crate) fn behavior_pack_info(id: &str) -> sunrise_client::pack_screen::PackInfo {
-    use sunrise_client::pack_screen::{Compat, PackInfo, Position, Source};
+    use sunrise_client::{
+        pack_screen::{Compat, PackInfo, Source},
+        packs::Position,
+    };
     use sunrise_client::text::Text;
     PackInfo {
         id: id.to_owned(),
