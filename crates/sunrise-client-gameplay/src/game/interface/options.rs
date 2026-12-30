@@ -719,12 +719,13 @@ impl crate::game::ClientGame<'_> {
                         let game_dir = sunrise_gameplay_common::game::game_dir();
                         let left = super::world_content::installed_content(&game_dir);
                         let right = super::world_content::world_mods(&folder);
-                        self.client.options_ui.world_mods_folder = Some(folder.clone());
-                        self.client.options_ui.world_mods_left = left.iter().map(|id| {
-                            super::options::behavior_pack_info(id)
-                        }).collect();
-                        self.client.options_ui.world_mods_right = right.into_iter().collect();
-                        self.client.options_ui.world_mods_open = true;
+                        self.client.chat_ui.options.world_mods_folder = Some(folder.clone());
+                        self.client.chat_ui.options.world_mods_left = left
+                            .iter()
+                            .map(|id| super::options::behavior_pack_info(id))
+                            .collect();
+                        self.client.chat_ui.options.world_mods_right = right.into_iter().collect();
+                        self.client.chat_ui.options.world_mods_open = true;
                     }
                 }
                 Event::OpenModFolder => self.open_game_folder(
@@ -1277,7 +1278,7 @@ mod menu_frame_cap_tests {
 
 /// A content mod as a Behavior mod row: its id, name and description from its manifest.
 pub(crate) fn behavior_pack_info(id: &str) -> sunrise_client::pack_screen::PackInfo {
-    use sunrise_client::pack_screen::{Compat, PackInfo, Source};
+    use sunrise_client::pack_screen::{Compat, PackInfo, Position, Source};
     use sunrise_client::text::Text;
     PackInfo {
         id: id.to_owned(),
@@ -1285,8 +1286,12 @@ pub(crate) fn behavior_pack_info(id: &str) -> sunrise_client::pack_screen::PackI
         description: Text::literal(String::new()),
         description_style: Default::default(),
         source: Source::World,
-        compat: Compat::Ok,
+        compat: Compat::Compatible,
         icon: None,
+        required: false,
+        position: Position::Top,
+        fixed: false,
+        hidden: false,
     }
 }
 
