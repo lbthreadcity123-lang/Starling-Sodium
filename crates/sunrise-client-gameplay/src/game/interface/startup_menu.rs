@@ -899,6 +899,7 @@ impl Loading {
                 | Event::NativeSetting(..)
                 | Event::ModConfigScreen(_)
                 | Event::OpenCatalog(_)
+                | Event::OpenWorldMods
                 | Event::NativeGame(_) => {}
                 // Saved by `Changed`; the game reads the native mods' set as it starts.
                 Event::ModToggled(_) => {}
