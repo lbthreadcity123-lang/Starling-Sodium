@@ -210,7 +210,7 @@ impl crate::game::ClientGame<'_> {
             .client
             .own_skin
             .elyby_on
-            .get_or_insert_with(|| sunrise_client::elyby::enabled(&Self::player_dir()))
+            .get_or_insert(true)
     }
 
     /// `name`'s skin on Ely.by, where Skin Customization has Ely.by Skins on and it answered.
