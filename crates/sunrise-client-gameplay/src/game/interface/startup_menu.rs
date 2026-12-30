@@ -710,6 +710,15 @@ impl Loading {
                     sunrise_client::options_ui::set_onscreen_log_enabled(next);
                 }
                 Event::DiagnosticsClearLog => sunrise_level::logging::clear_view(),
+                Event::DiagnosticsCopyLog => {
+                    use sunrise_client::clipboard::Clipboard;
+                    let text = sunrise_level::logging::view_lines()
+                        .into_iter()
+                        .map(|(_, line)| line)
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    self.clipboard.set(&text);
+                }
                 Event::DebugEntriesChanged | Event::PerfLab(_) | Event::Calibrate(_) => {}
                 Event::Changed => {
                     self.save_menu_settings();
