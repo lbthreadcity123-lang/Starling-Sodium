@@ -391,7 +391,7 @@ impl crate::game::ClientGame<'_> {
             let now = std::time::Instant::now();
             let tap_count = match self.client.inv_tap_chain {
                 Some((at, prev, count))
-                    if prev == slot && now.duration_since(at).as_millis() < 400 =>
+                    if prev == slot && now.duration_since(at).as_millis() < 1250 =>
                 {
                     count.saturating_add(1)
                 }
@@ -399,13 +399,20 @@ impl crate::game::ClientGame<'_> {
             };
             self.client.inv_tap_chain = Some((now, slot, tap_count));
 
-            if tap_count == 2
-                && self.common.carried.is_some()
-                && self.click_open_inventory(Some(slot), 0, Input::PickupAll)
-            {
-                self.client.last_inv_click = None;
-                self.client.inv_clicks.skip_release();
-                return true;
+            if tap_count == 2 {
+                let ok = if self.common.carried.is_some() {
+                    self.click_open_inventory(Some(slot), 0, Input::PickupAll)
+                } else {
+                    self.menu_ops(&[
+                        (Some(slot), 0, Input::Pickup),
+                        (Some(slot), 0, Input::PickupAll),
+                    ])
+                };
+                if ok {
+                    self.client.last_inv_click = None;
+                    self.client.inv_clicks.skip_release();
+                    return true;
+                }
             }
             if tap_count >= 3 {
                 self.client.inv_tap_chain = None;
@@ -435,13 +442,14 @@ impl crate::game::ClientGame<'_> {
                             }
                         }
                         if let Some(d) = dest {
-                            if self.common.carried.is_none() {
-                                self.click_open_inventory(Some(slot), 0, Input::Pickup);
-                            }
-                            if self.common.carried.is_some() {
-                                self.click_open_inventory(Some(d), 0, Input::Pickup);
-                                moved_to_main = true;
-                            }
+                            moved_to_main = if self.common.carried.is_some() {
+                                self.click_open_inventory(Some(d), 0, Input::Pickup)
+                            } else {
+                                self.menu_ops(&[
+                                    (Some(slot), 0, Input::Pickup),
+                                    (Some(d), 0, Input::Pickup),
+                                ])
+                            };
                         }
                     }
                 }
@@ -504,8 +512,13 @@ impl crate::game::ClientGame<'_> {
     }
     /// Mouse movement while a quick craft drag is running.
     pub(in crate::game::client_side) fn inventory_drag_move(&mut self) -> bool {
+        let shift = self.has_shift_down();
+        if shift {
+            self.client.inv_hold_split = None;
+        }
         // Step 3: while hold-to-split bar is active (>= 1000ms), map cursor X to 1..=total.
-        if let Some((at, _, selected, total)) = self.client.inv_hold_split.as_mut()
+        if !shift
+            && let Some((at, _, selected, total)) = self.client.inv_hold_split.as_mut()
             && at.elapsed().as_millis() >= 1000
             && let Some((bar_x, bar_w)) = self.client.inv_split_bar_rect
             && bar_w > 0.0
@@ -516,7 +529,7 @@ impl crate::game::ClientGame<'_> {
             return true;
         }
         // Step 2: Left Shift + swipe/drag quick-moves each slot crossed once.
-        if !self.has_shift_down() {
+        if !shift {
             self.client.inv_shift_drag_seen.clear();
         } else if let Some(r) = self.client.renderer.0.as_ref() {
             let batch = self.interface_batch([r.config.width, r.config.height]);
@@ -524,10 +537,11 @@ impl crate::game::ClientGame<'_> {
                 && slot != 200
                 && slot < Creative::DISPLAY
                 && !self.client.inv_shift_drag_seen.contains(&slot)
-                && self.slot_view(slot).is_some()
+                && self.slot_view(slot).is_some_and(|s| !s.is_empty())
             {
-                self.client.inv_shift_drag_seen.push(slot);
-                self.click_open_inventory(Some(slot), 0, sunrise_sim::menu::Input::QuickMove);
+                if self.click_open_inventory(Some(slot), 0, sunrise_sim::menu::Input::QuickMove) {
+                    self.client.inv_shift_drag_seen.push(slot);
+                }
                 return true;
             }
         }
